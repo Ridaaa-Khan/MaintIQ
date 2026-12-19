@@ -131,6 +131,23 @@ a {
   display: inline-flex;
 }
 
+.landing-auth-error {
+  position: fixed;
+  top: 88px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  margin: 0;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #311818;
+  border: 1px solid #5a2a2a;
+  color: #fecaca;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
 .nav-auth-btn {
   display: inline-flex;
   align-items: center;

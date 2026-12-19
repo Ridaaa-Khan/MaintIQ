@@ -334,7 +334,10 @@ export function csrfTokensMatch(sessionToken, provided) {
 }
 
 export function consumeAuthAttempt(req) {
-  const ip = String(req.socket?.remoteAddress || req.ip || "unknown");
+  const forwarded = String(req.headers?.["x-forwarded-for"] || "")
+    .split(",")[0]
+    .trim();
+  const ip = forwarded || String(req.ip || req.socket?.remoteAddress || "unknown");
   const now = Date.now();
   const rec = authHits.get(ip) || { n: 0, start: now };
   if (now - rec.start > AUTH_WINDOW_MS) {

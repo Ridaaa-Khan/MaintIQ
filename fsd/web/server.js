@@ -51,6 +51,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.set("trust proxy", 1);
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use(express.static(path.join(__dirname, "public")));
@@ -150,7 +151,18 @@ async function requireApiUser(req, res, next) {
 }
 
 app.get("/", (_req, res) => {
-  res.render("landing");
+  res.render("landing", { error: null });
+});
+
+app.get("/health", async (_req, res) => {
+  try {
+    const pool = await getPool();
+    await pool.query("SELECT 1");
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    return res.status(503).json({ ok: false, code: err.code || "DB_ERROR" });
+  }
 });
 
 app.get("/signin", (req, res) => {
@@ -299,7 +311,9 @@ app.post("/signin", async (req, res) => {
 
 app.post("/tester", async (req, res) => {
   if (!consumeAuthAttempt(req)) {
-    return res.status(429).render("landing");
+    return res.status(429).render("landing", {
+      error: "Too many attempts. Wait a few minutes and try again.",
+    });
   }
   try {
     const userId = await ensureTesterAccount();
@@ -317,7 +331,9 @@ app.post("/tester", async (req, res) => {
     return res.redirect("/dashboard");
   } catch (err) {
     console.error(err);
-    return res.status(500).render("landing");
+    return res.status(500).render("landing", {
+      error: "Could not open the tester account. Please try again in a little while.",
+    });
   }
 });
 

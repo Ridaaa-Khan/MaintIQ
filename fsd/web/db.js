@@ -54,22 +54,8 @@ async function migrateOwnershipIndexes(pool) {
   await addUniqueIfMissing(pool, "analysis_runs", "uq_analysis_runs_machine_code", "machine_id, run_code");
 }
 
-export async function getPool() {
-  if (pool) return pool;
-
-  const next = mysql.createPool({
-    host: dbConfig.host,
-    port: dbConfig.port,
-    user: dbConfig.user,
-    password: dbConfig.password,
-    database: dbConfig.database,
-    ...(dbConfig.ssl ? { ssl: dbConfig.ssl } : {}),
-    waitForConnections: true,
-    connectionLimit: 10,
-  });
-
-  try {
-    await next.query(`
+async function ensureAuthTables(next) {
+  await next.query(`
       CREATE TABLE IF NOT EXISTS users (
         id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         first_name VARCHAR(50) NOT NULL,
@@ -82,6 +68,25 @@ export async function getPool() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
 
+  await next.query(`
+      CREATE TABLE IF NOT EXISTS sessions (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        token_hash CHAR(64) NOT NULL,
+        user_id INT UNSIGNED NOT NULL,
+        csrf_token CHAR(64) NOT NULL,
+        expires_at DATETIME NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_sessions_token_hash (token_hash),
+        KEY idx_sessions_user (user_id),
+        KEY idx_sessions_expires (expires_at),
+        CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+
+  await addColumnIfMissing(next, "sessions", "csrf_token", "csrf_token CHAR(64) NOT NULL DEFAULT '' AFTER user_id");
+}
+
+async function ensureAppTables(next) {
     await next.query(`
       CREATE TABLE IF NOT EXISTS machines (
         id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -207,21 +212,6 @@ export async function getPool() {
     `);
 
     await next.query(`
-      CREATE TABLE IF NOT EXISTS sessions (
-        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-        token_hash CHAR(64) NOT NULL,
-        user_id INT UNSIGNED NOT NULL,
-        csrf_token CHAR(64) NOT NULL,
-        expires_at DATETIME NOT NULL,
-        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        UNIQUE KEY uq_sessions_token_hash (token_hash),
-        KEY idx_sessions_user (user_id),
-        KEY idx_sessions_expires (expires_at),
-        CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `);
-
-    await next.query(`
       CREATE TABLE IF NOT EXISTS activity_logs (
         id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         user_id INT UNSIGNED NULL,
@@ -244,6 +234,31 @@ export async function getPool() {
       "monitoring_status",
       "monitoring_status ENUM('Active','Inactive') NULL AFTER last_action"
     );
+}
+
+export async function getPool() {
+  if (pool) return pool;
+
+  const next = mysql.createPool({
+    host: dbConfig.host,
+    port: dbConfig.port,
+    user: dbConfig.user,
+    password: dbConfig.password,
+    database: dbConfig.database,
+    ...(dbConfig.ssl ? { ssl: dbConfig.ssl } : {}),
+    waitForConnections: true,
+    connectionLimit: 10,
+    enableKeepAlive: true,
+  });
+
+  try {
+    await next.query("SELECT 1");
+    await ensureAuthTables(next);
+    try {
+      await ensureAppTables(next);
+    } catch (schemaErr) {
+      console.error("App schema setup failed:", schemaErr.code || schemaErr.message);
+    }
     pool = next;
     return pool;
   } catch (err) {

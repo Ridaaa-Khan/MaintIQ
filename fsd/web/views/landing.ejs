@@ -10,10 +10,13 @@
       href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/css/landing.css?v=36" />
+    <link rel="stylesheet" href="/css/landing.css?v=37" />
   </head>
   <body>
     <%- include('partials/navbar') %>
+    <% if (typeof error !== 'undefined' && error) { %>
+      <p class="landing-auth-error" role="alert"><%= error %></p>
+    <% } %>
     <main class="snap">
       <%- include('partials/hero') %>
       <%- include('partials/features') %>
