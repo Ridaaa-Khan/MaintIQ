@@ -18,6 +18,18 @@ function pick(envValue, localValue, fallback = "") {
   return fallback;
 }
 
+function normalizeMysqlHost(value) {
+  let host = String(value || "").trim().replace(/^['"]|['"]$/g, "");
+  host = host.replace(/^(mysql|mysql2|https?):\/\//i, "");
+  const at = host.lastIndexOf("@");
+  if (at !== -1) host = host.slice(at + 1);
+  host = host.split("/")[0];
+  if (host.includes(":") && !host.startsWith("[")) {
+    host = host.split(":")[0];
+  }
+  return host.trim();
+}
+
 function parseFlag(value) {
   const normalized = String(value ?? "").trim().toLowerCase();
   if (["1", "true", "yes", "require", "on"].includes(normalized)) return true;
@@ -106,7 +118,7 @@ function resolveMysqlSsl(host) {
   return ssl;
 }
 
-const host = pick(process.env.MYSQL_HOST, local.host, "127.0.0.1");
+const host = normalizeMysqlHost(pick(process.env.MYSQL_HOST, local.host, "127.0.0.1"));
 
 export const dbConfig = {
   host,
