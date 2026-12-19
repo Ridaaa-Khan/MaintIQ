@@ -10,11 +10,13 @@
     <button class="btn" type="button" id="analytics-filters-toggle" aria-expanded="false" aria-controls="analytics-filters-panel">Filters</button>
     <div class="analytics-filters-panel card" id="analytics-filters-panel" hidden>
       <form class="form-grid" id="analytics-filters">
-        <label>Machine
-          <select class="select" id="analytics-machine" aria-label="Machine">
-            <% machines.forEach(function (m) { %>
-              <option value="<%= m.id %>" <%= m.id === selectedId ? "selected" : "" %>><%= m.name %> (<%= m.assetId %>)</option>
-            <% }) %>
+        <label>Graph type
+          <select class="select" id="analytics-graph-type" aria-label="Graph type">
+            <option value="vibration" selected>Vibration</option>
+            <option value="anomalies">Anomalies</option>
+            <option value="failure">Failure Prediction</option>
+            <option value="frequency">Frequency Analysis</option>
+            <option value="performance">Model Performance</option>
           </select>
         </label>
         <label>From
@@ -45,12 +47,13 @@
   <article class="card"><p class="muted">No analytics yet.</p></article>
 <% } else { %>
 <div data-tabs id="analytics-tabs">
-  <div class="tabs">
-    <button class="tab is-active" type="button" data-tab="vibration">Vibration</button>
-    <button class="tab" type="button" data-tab="anomalies">Anomalies</button>
-    <button class="tab" type="button" data-tab="failure">Failure Prediction</button>
-    <button class="tab" type="button" data-tab="frequency">Frequency Analysis</button>
-    <button class="tab" type="button" data-tab="performance">Model Performance</button>
+  <div class="analytics-machine-bar">
+    <label class="analytics-machine-label" for="analytics-machine">Machine</label>
+    <select class="select" id="analytics-machine" aria-label="Machine">
+      <% machines.forEach(function (m) { %>
+        <option value="<%= m.id %>" <%= m.id === selectedId ? "selected" : "" %>><%= m.name %> (<%= m.assetId %>)</option>
+      <% }) %>
+    </select>
   </div>
 
   <section class="tab-panel is-active" data-panel="vibration">

@@ -7,115 +7,138 @@
   </div>
 </div>
 
-<section class="metric-grid">
-  <article class="card metric-card">
-    <div class="label">Total Machines</div>
-    <div class="value"><%= dashboard.totalMachines %></div>
-    <div class="hint">Machines on record</div>
-  </article>
-  <article class="card metric-card">
-    <div class="label">Healthy Machines</div>
-    <div class="value"><%= dashboard.healthy %></div>
-    <div class="hint">Within expected bands</div>
-  </article>
-  <article class="card metric-card">
-    <div class="label">Requiring Attention</div>
-    <div class="value"><%= dashboard.attention %></div>
-    <div class="hint">Warning or critical</div>
-  </article>
-  <article class="card metric-card">
-    <div class="label">Active Alerts</div>
-    <div class="value"><%= dashboard.activeAlerts %></div>
-    <div class="hint">Model flags from stored scores</div>
-  </article>
-</section>
-
-<section class="grid-2">
-  <article class="card">
-    <h3 class="card-title">Machine health distribution</h3>
-    <div class="chart-wrap"><canvas id="healthDonut"></canvas></div>
-  </article>
-  <article class="card">
-    <div class="chart-head">
-      <h3 class="card-title">Health trends</h3>
-      <% if (dashboard.trendMachines.length) { %>
-        <select class="select" id="health-trend-machine" aria-label="Machine for health trend">
-          <% dashboard.trendMachines.forEach(function (machine) { %>
-            <option value="<%= machine.id %>" <%= machine.id === dashboard.defaultTrendId ? "selected" : "" %>><%= machine.name %> (<%= machine.assetId %>)</option>
-          <% }) %>
-        </select>
-      <% } %>
+<section class="dash-board">
+  <div class="dash-hero">
+    <div class="dash-kpis">
+      <article class="card metric-card">
+        <div class="label">Total Machines</div>
+        <div class="value"><%= dashboard.totalMachines %></div>
+        <div class="hint">Machines on record</div>
+      </article>
+      <article class="card metric-card">
+        <div class="label">Healthy Machines</div>
+        <div class="value"><%= dashboard.healthy %></div>
+        <div class="hint">Within expected bands</div>
+      </article>
+      <article class="card metric-card">
+        <div class="label">Requiring Attention</div>
+        <div class="value"><%= dashboard.attention %></div>
+        <div class="hint">Warning or critical</div>
+      </article>
+      <article class="card metric-card">
+        <div class="label">Active Alerts</div>
+        <div class="value"><%= dashboard.activeAlerts %></div>
+        <div class="hint">Model flags from stored scores</div>
+      </article>
+      <article class="card spectrum-card">
+        <h3 class="card-title">Machine health distribution</h3>
+        <% const hc = dashboard.healthCounts || {}; const ht = (hc.Healthy || 0) + (hc.Warning || 0) + (hc.Critical || 0) + (hc.Unknown || 0); %>
+        <div class="health-spectrum">
+          <div class="health-spectrum-bar" aria-hidden="true">
+            <% if (ht) { %>
+              <% if (hc.Healthy) { %><span class="health-spectrum-seg is-healthy" style="flex: <%= hc.Healthy %>"></span><% } %>
+              <% if (hc.Warning) { %><span class="health-spectrum-seg is-warning" style="flex: <%= hc.Warning %>"></span><% } %>
+              <% if (hc.Critical) { %><span class="health-spectrum-seg is-critical" style="flex: <%= hc.Critical %>"></span><% } %>
+              <% if (hc.Unknown) { %><span class="health-spectrum-seg is-unknown" style="flex: <%= hc.Unknown %>"></span><% } %>
+            <% } %>
+          </div>
+          <div class="health-spectrum-legend">
+            <span class="health-legend-item"><span class="health-legend-swatch is-healthy"></span>Healthy <%= hc.Healthy || 0 %></span>
+            <span class="health-legend-item"><span class="health-legend-swatch is-warning"></span>Warning <%= hc.Warning || 0 %></span>
+            <span class="health-legend-item"><span class="health-legend-swatch is-critical"></span>Critical <%= hc.Critical || 0 %></span>
+            <% if (hc.Unknown) { %>
+              <span class="health-legend-item"><span class="health-legend-swatch is-unknown"></span>Unknown <%= hc.Unknown %></span>
+            <% } %>
+          </div>
+        </div>
+      </article>
     </div>
-    <div class="chart-wrap"><canvas id="healthTrend"></canvas></div>
-  </article>
-</section>
 
-<section class="grid-3">
-  <article class="card">
-    <h3 class="card-title">Recent alerts</h3>
-    <div class="table-wrap">
-      <table class="data">
-        <thead>
-          <tr>
-            <th>Machine</th>
-            <th>Type</th>
-            <th>Severity</th>
-            <th>Time</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% if (!dashboard.recentAlerts.length) { %>
-            <tr><td colspan="5" class="muted">No alerts yet.</td></tr>
-          <% } %>
-          <% dashboard.recentAlerts.forEach(function (alert) { %>
+    <article class="card dash-trend">
+      <div class="chart-head">
+        <h3 class="card-title">Health trends</h3>
+        <% if (dashboard.trendMachines.length) { %>
+          <select class="select" id="health-trend-machine" aria-label="Machine for health trend">
+            <% dashboard.trendMachines.forEach(function (machine) { %>
+              <option value="<%= machine.id %>" <%= machine.id === dashboard.defaultTrendId ? "selected" : "" %>><%= machine.name %> (<%= machine.assetId %>)</option>
+            <% }) %>
+          </select>
+        <% } %>
+      </div>
+      <div class="chart-wrap"><canvas id="healthTrend"></canvas></div>
+    </article>
+  </div>
+
+  <div class="dash-lower">
+    <article class="card dash-panel">
+      <h3 class="card-title">Recent alerts</h3>
+      <div class="table-wrap dash-panel-body">
+        <table class="data">
+          <thead>
             <tr>
-              <td><%= alert.machine %></td>
-              <td><%= alert.type %></td>
-              <td><span class="badge badge-<%= alert.severityClass %>"><%= alert.severity %></span></td>
-              <td><%= alert.time %></td>
-              <td><span class="badge badge-<%= alert.statusClass %>"><%= alert.status %></span></td>
+              <th>Machine</th>
+              <th>Type</th>
+              <th>Severity</th>
+              <th>Time</th>
+              <th>Status</th>
             </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    </div>
-  </article>
+          </thead>
+          <tbody>
+            <% if (!dashboard.recentAlerts.length) { %>
+              <tr><td colspan="5" class="muted">No alerts yet.</td></tr>
+            <% } %>
+            <% dashboard.recentAlerts.forEach(function (alert) { %>
+              <tr>
+                <td><%= alert.machine %></td>
+                <td><%= alert.type %></td>
+                <td><span class="badge badge-<%= alert.severityClass %>"><%= alert.severity %></span></td>
+                <td><%= alert.time %></td>
+                <td><span class="badge badge-<%= alert.statusClass %>"><%= alert.status %></span></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </article>
 
-  <article class="card">
-    <h3 class="card-title">Machines requiring attention</h3>
-    <div class="list">
-      <% if (!dashboard.attentionList.length) { %>
-        <div class="list-item"><div class="muted">No machines need attention.</div></div>
-      <% } %>
-      <% dashboard.attentionList.forEach(function (item) { %>
-        <div class="list-item">
-          <div>
-            <strong><a href="/machines/<%= item.id %>"><%= item.name %></a></strong>
-            <div class="muted"><%= item.detail %></div>
+    <article class="card dash-panel">
+      <h3 class="card-title">Machines requiring attention</h3>
+      <div class="list dash-panel-body is-clipped">
+        <% if (!dashboard.attentionList.length) { %>
+          <div class="list-item"><div class="muted">No machines need attention.</div></div>
+        <% } %>
+        <% dashboard.attentionList.forEach(function (item) { %>
+          <div class="list-item">
+            <div>
+              <strong><a href="/machines/<%= item.id %>"><%= item.name %></a></strong>
+              <div class="muted"><%= item.detail %></div>
+            </div>
+            <span class="badge badge-<%= item.healthClass %>"><%= item.health %></span>
           </div>
-          <span class="badge badge-<%= item.healthClass %>"><%= item.health %></span>
-        </div>
-      <% }) %>
-    </div>
-  </article>
+        <% }) %>
+      </div>
+      <% if (dashboard.attentionMore) { %>
+        <a class="dash-more" href="/machines/<%= dashboard.attentionMore.id %>">View more</a>
+      <% } %>
+    </article>
 
-  <article class="card">
-    <h3 class="card-title">Recent activity</h3>
-    <div class="list">
-      <% if (!dashboard.activity.length) { %>
-        <div class="list-item"><div class="muted">No recent activity.</div></div>
-      <% } %>
-      <% dashboard.activity.forEach(function (item) { %>
-        <div class="list-item">
-          <div>
-            <%= item.text %>
-            <div class="muted"><%= item.when %></div>
+    <article class="card dash-panel">
+      <h3 class="card-title">Recent activity</h3>
+      <div class="list dash-panel-body">
+        <% if (!dashboard.activity.length) { %>
+          <div class="list-item"><div class="muted">No recent activity.</div></div>
+        <% } %>
+        <% dashboard.activity.forEach(function (item) { %>
+          <div class="list-item">
+            <div>
+              <%= item.text %>
+              <div class="muted"><%= item.when %></div>
+            </div>
           </div>
-        </div>
-      <% }) %>
-    </div>
-  </article>
+        <% }) %>
+      </div>
+    </article>
+  </div>
 </section>
 
 <script>

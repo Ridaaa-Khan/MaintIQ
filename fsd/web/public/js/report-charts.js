@@ -14,16 +14,16 @@
     return;
   }
 
-  Chart.defaults.color = "#5c6570";
-  Chart.defaults.borderColor = "#d8d4cc";
+  Chart.defaults.color = "#6b7285";
+  Chart.defaults.borderColor = "#e4e8ee";
   Chart.defaults.font.family = "Manrope, Segoe UI, system-ui, sans-serif";
   Chart.defaults.font.size = 11;
   Chart.defaults.animation = false;
   Chart.defaults.devicePixelRatio = 2;
 
-  const grid = { color: "#ece8e0" };
+  const grid = { color: "rgba(26, 35, 50, 0.08)" };
   const ticks = {
-    color: "#5c6570",
+    color: "#6b7285",
     maxRotation: 0,
     minRotation: 0,
     autoSkip: true,
@@ -54,8 +54,8 @@
           {
             label: "RMS (g)",
             data: data.rms,
-            borderColor: "#2a7d7a",
-            backgroundColor: "#2a7d7a",
+            borderColor: "#0dbaa8",
+            backgroundColor: "#0dbaa8",
             tension: 0.25,
             borderWidth: 2,
             pointRadius: 0,
@@ -63,8 +63,8 @@
           {
             label: "Peak (g)",
             data: data.peak,
-            borderColor: "#1a2744",
-            backgroundColor: "#1a2744",
+            borderColor: "#3b82f6",
+            backgroundColor: "#3b82f6",
             tension: 0.25,
             borderWidth: 2,
             pointRadius: 0,
@@ -91,8 +91,8 @@
           {
             label: "Isolation Forest score",
             data: data.anomaly,
-            borderColor: "#1a2744",
-            backgroundColor: "#d7e4e3",
+            borderColor: "#0dbaa8",
+            backgroundColor: "rgba(13, 186, 168, 0.18)",
             fill: true,
             tension: 0.25,
             borderWidth: 2,
@@ -101,7 +101,7 @@
           {
             label: "Train early-life mean",
             data: data.ifBaseline == null ? [] : data.labels.map(() => data.ifBaseline),
-            borderColor: "#2a7d7a",
+            borderColor: "#3b82f6",
             borderDash: [6, 4],
             pointRadius: 0,
             borderWidth: 1.5,
@@ -133,7 +133,7 @@
           {
             label: "Failure probability",
             data: data.failProb,
-            borderColor: "#1a2744",
+            borderColor: "#0dbaa8",
             spanGaps: true,
             tension: 0.25,
             borderWidth: 2,
@@ -142,7 +142,7 @@
           {
             label: `Threshold ${data.classifierThreshold}`,
             data: data.classifierThreshold == null ? [] : data.labels.map(() => data.classifierThreshold),
-            borderColor: "#8b2e2e",
+            borderColor: "#ef6b63",
             borderDash: [6, 4],
             pointRadius: 0,
             borderWidth: 1.5,
@@ -175,7 +175,7 @@
           {
             label: "Mean |SHAP|",
             data: data.shapValues,
-            backgroundColor: "#2a7d7a",
+            backgroundColor: "#0dbaa8",
             barThickness: 14,
           },
         ],
@@ -186,7 +186,7 @@
         plugins: { legend: { display: false } },
         scales: {
           x: { beginAtZero: true, title: { display: true, text: "Mean |SHAP| (raw margin)" }, grid, ticks },
-          y: { grid: { display: false }, ticks: { color: "#1a2744", font: { size: 10 } } },
+          y: { grid: { display: false }, ticks: { color: "#6b7285", font: { size: 10 } } },
         },
       },
     });

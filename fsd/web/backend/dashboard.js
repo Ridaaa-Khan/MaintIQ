@@ -36,6 +36,7 @@ export async function getDashboardPage(userId) {
       healthClass: machine.healthClass,
       detail: `Anomaly ${machine.anomalyScore} · Fail. prob. ${machine.failProb}`,
     }));
+  const attentionPreview = attention.slice(0, 4);
   const recentAlerts = alerts.slice(0, 8).map((alert) => ({
     machine: alert.machine,
     type: alert.type,
@@ -64,7 +65,8 @@ export async function getDashboardPage(userId) {
     attention: (healthCounts.Warning || 0) + (healthCounts.Critical || 0),
     activeAlerts: alerts.filter((alert) => alert.status !== "Resolved").length,
     welcomeHint: `${machines.length} machines are on record. ${scored.length} have scored IMS windows. ${alerts.length} stored alert${alerts.length === 1 ? "" : "s"}.`,
-    attentionList: attention,
+    attentionList: attentionPreview,
+    attentionMore: attention[4] || null,
     recentAlerts,
     activity,
     healthCounts,

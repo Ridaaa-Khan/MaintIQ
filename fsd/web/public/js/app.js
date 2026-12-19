@@ -181,18 +181,23 @@
   document.querySelectorAll("[data-tabs]").forEach((root) => {
     const tabs = [...root.querySelectorAll(".tab")];
     const panels = [...root.querySelectorAll(".tab-panel")];
+    const graphSelect = root.querySelector("#analytics-graph-type") || document.getElementById("analytics-graph-type");
+    const showPanel = (name) => {
+      tabs.forEach((t) => t.classList.toggle("is-active", t.dataset.tab === name));
+      panels.forEach((p) => p.classList.toggle("is-active", p.dataset.panel === name));
+      if (graphSelect && graphSelect.value !== name) graphSelect.value = name;
+      window.setTimeout(() => {
+        document.querySelectorAll("canvas").forEach((canvas) => {
+          const chart = typeof Chart !== "undefined" ? Chart.getChart(canvas) : null;
+          chart?.resize();
+        });
+      }, 50);
+    };
     tabs.forEach((tab) => {
-      tab.addEventListener("click", () => {
-        tabs.forEach((t) => t.classList.toggle("is-active", t === tab));
-        panels.forEach((p) => p.classList.toggle("is-active", p.dataset.panel === tab.dataset.tab));
-        window.setTimeout(() => {
-          document.querySelectorAll("canvas").forEach((canvas) => {
-            const chart = typeof Chart !== "undefined" ? Chart.getChart(canvas) : null;
-            chart?.resize();
-          });
-        }, 50);
-      });
+      tab.addEventListener("click", () => showPanel(tab.dataset.tab));
     });
+    graphSelect?.addEventListener("change", () => showPanel(graphSelect.value));
+    window.setAnalyticsGraphType = showPanel;
   });
 
   const content = document.getElementById("app-content");

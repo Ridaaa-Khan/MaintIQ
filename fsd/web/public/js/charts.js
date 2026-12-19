@@ -6,8 +6,8 @@
     return;
   }
 
-  Chart.defaults.color = "#9a9690";
-  Chart.defaults.borderColor = "rgba(255,255,255,0.08)";
+  Chart.defaults.color = "#6b7285";
+  Chart.defaults.borderColor = "rgba(26, 35, 50, 0.08)";
   Chart.defaults.font.family = "Manrope, system-ui, sans-serif";
 
   const lineOpts = {
@@ -21,9 +21,6 @@
   const dash = window.DASHBOARD_DATA || {};
   const analytics = window.ANALYTICS_DATA || null;
 
-  if (byId("healthDonut") && !dash.healthCounts) {
-    console.warn("[Maint-IQ] DASHBOARD_DATA.healthCounts missing; donut may be empty.");
-  }
   if (byId("analytics-filters") && !analytics) {
     console.error(
       "[Maint-IQ] ANALYTICS_DATA missing (/js/analytics-data.js). Analytics charts and window table were skipped."
@@ -40,29 +37,6 @@
     if (!iso) return "";
     return new Date(iso).toLocaleDateString(undefined, { day: "2-digit", month: "short" });
   };
-
-  const donut = byId("healthDonut");
-  if (donut) {
-    const counts = dash.healthCounts || {};
-    const slices = [
-      ["Healthy", counts.Healthy || 0, "#4ade80"],
-      ["Warning", counts.Warning || 0, "#fbbf24"],
-      ["Critical", counts.Critical || 0, "#f87171"],
-    ];
-    if (counts.Unknown) slices.push(["Unknown", counts.Unknown, "#94a3b8"]);
-    new Chart(donut, {
-      type: "doughnut",
-      data: {
-        labels: slices.map((slice) => slice[0]),
-        datasets: [{
-          data: slices.map((slice) => slice[1]),
-          backgroundColor: slices.map((slice) => slice[2]),
-          borderWidth: 0,
-        }],
-      },
-      options: { responsive: true, maintainAspectRatio: false, cutout: "68%", plugins: { legend: { position: "bottom" } } },
-    });
-  }
 
   const healthTrend = byId("healthTrend");
   if (healthTrend) {
@@ -81,8 +55,8 @@
         data: {
           labels: trend.labels,
           datasets: [
-            { label: "Anomaly score", data: trend.anomaly, borderColor: "#7ee7ff", tension: 0.35, fill: false },
-            { label: "RMS (g)", data: trend.rms, borderColor: "#c4b5fd", tension: 0.35, fill: false },
+            { label: "Anomaly score", data: trend.anomaly, borderColor: "#0dbaa8", tension: 0.35, fill: false },
+            { label: "RMS (g)", data: trend.rms, borderColor: "#3b82f6", tension: 0.35, fill: false },
           ],
         },
         options: lineOpts,
@@ -101,8 +75,8 @@
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
-        x: { ticks: { color: "#9a9690", font: { size: 10 } }, grid: { color: "rgba(255,255,255,0.04)" } },
-        y: { min: 0, ticks: { color: "#9a9690", font: { size: 10 } }, grid: { color: "rgba(255,255,255,0.06)" } },
+        x: { ticks: { color: "#6b7285", font: { size: 10 } }, grid: { color: "rgba(26, 35, 50, 0.08)" } },
+        y: { min: 0, ticks: { color: "#6b7285", font: { size: 10 } }, grid: { color: "rgba(26, 35, 50, 0.08)" } },
       },
     };
 
@@ -131,8 +105,8 @@
             {
               label: "Anomaly score",
               data: anomaly,
-              borderColor: "#5eead4",
-              backgroundColor: "rgba(94, 234, 212, 0.12)",
+              borderColor: "#0dbaa8",
+              backgroundColor: "rgba(13, 186, 168, 0.14)",
               fill: true,
               pointRadius: 0,
               tension: 0.35,
@@ -141,7 +115,7 @@
             {
               label: "IF early-life mean",
               data: ref,
-              borderColor: "#f87171",
+              borderColor: "#3b82f6",
               borderDash: [6, 4],
               pointRadius: 0,
               tension: 0,
@@ -163,16 +137,16 @@
 
   const charts = {};
   const palette = {
-    rms: "#5eead4",
-    peak: "#fb923c",
-    kurtosis: "#c4b5fd",
-    crest: "#67e8f9",
-    bpfo: "#38bdf8",
-    bpfi: "#f472b6",
-    anomaly: "#f472b6",
-    fail: "#fbbf24",
-    ref: "#f87171",
-    baseline: "#94a3b8",
+    rms: "#0dbaa8",
+    peak: "#3b82f6",
+    kurtosis: "#14b8a6",
+    crest: "#0aa396",
+    bpfo: "#3b82f6",
+    bpfi: "#ef6b63",
+    anomaly: "#0dbaa8",
+    fail: "#e6b422",
+    ref: "#ef6b63",
+    baseline: "#6b7c90",
   };
 
   const fmtStamp = (iso) => {
@@ -190,6 +164,7 @@
   };
 
   const machineEl = byId("analytics-machine");
+  const graphEl = byId("analytics-graph-type");
   const fromEl = byId("analytics-from");
   const toEl = byId("analytics-to");
   const featEl = byId("analytics-features");
@@ -306,11 +281,11 @@
   };
 
   const tooltip = (unit) => ({
-    backgroundColor: "#12141a",
-    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "#ffffff",
+    borderColor: "#e4e8ee",
     borderWidth: 1,
-    titleColor: "#f3efe8",
-    bodyColor: "#d4d0c8",
+    titleColor: "#1a2332",
+    bodyColor: "#1a2332",
     callbacks: {
       label: (ctx) => {
         const v = ctx.parsed.y;
@@ -325,15 +300,15 @@
     maintainAspectRatio: false,
     interaction: { mode: "index", intersect: false },
     plugins: {
-      legend: { labels: { boxWidth: 10, color: "#d4d0c8" } },
+      legend: { labels: { boxWidth: 10, color: "#6b7285" } },
       tooltip: tooltip(unit),
     },
     scales: {
       x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
       y: {
         beginAtZero: true,
-        title: { display: true, text: yTitle, color: "#9a9690" },
-        grid: { color: "rgba(255,255,255,0.06)" },
+        title: { display: true, text: yTitle, color: "#6b7285" },
+        grid: { color: "rgba(26, 35, 50, 0.08)" },
         ...yOpts,
       },
     },
@@ -444,7 +419,7 @@
               label: "Isolation Forest score",
               data: series.map((p) => p.anomaly),
               borderColor: palette.anomaly,
-              backgroundColor: "rgba(244,114,182,0.14)",
+              backgroundColor: "rgba(13, 186, 168, 0.14)",
               fill: true,
               tension: 0.3,
               borderWidth: 2,
@@ -489,7 +464,7 @@
               label: "Failure probability (24 h)",
               data: series.map((p) => p.failProb),
               borderColor: palette.fail,
-              backgroundColor: "rgba(251,191,36,0.12)",
+              backgroundColor: "rgba(232, 197, 71, 0.12)",
               fill: true,
               tension: 0.3,
               borderWidth: 2,
@@ -539,8 +514,8 @@
         data: {
           labels: bands,
           datasets: [
-            { label: "Latest window", data: latestBands, backgroundColor: "#38bdf8cc" },
-            { label: "Early-life mean", data: earlyBands, backgroundColor: "#94a3b8aa" },
+            { label: "Latest window", data: latestBands, backgroundColor: "#0dbaa8cc" },
+            { label: "Early-life mean", data: earlyBands, backgroundColor: "#3b82f6aa" },
           ],
         },
         options: lineBase("Band energy", ""),
@@ -556,7 +531,7 @@
           datasets: [{
             label: "Latest magnitude",
             data: [fault.ftf, fault.bsf, fault.bpfo, fault.bpfi],
-            backgroundColor: ["#67e8f9", "#c4b5fd", "#38bdf8", "#f472b6"],
+            backgroundColor: ["#0dbaa8", "#3b82f6", "#14b8a6", "#ef6b63"],
           }],
         },
         options: lineBase("Spectral magnitude", ""),
@@ -581,8 +556,8 @@
         data: {
           labels: ["Precision", "Recall", "F1"],
           datasets: [
-            { label: "Validation", data: [c.val.precision, c.val.recall, c.val.f1], backgroundColor: "#5eead4cc" },
-            { label: "Test (Test 3)", data: [c.test.precision, c.test.recall, c.test.f1], backgroundColor: "#c4b5fdcc" },
+            { label: "Validation", data: [c.val.precision, c.val.recall, c.val.f1], backgroundColor: "#0dbaa8cc" },
+            { label: "Test (Test 3)", data: [c.test.precision, c.test.recall, c.test.f1], backgroundColor: "#3b82f6cc" },
           ],
         },
         options: lineBase("Score", "", { min: 0, max: 1 }),
@@ -597,8 +572,8 @@
         data: {
           labels: ["Last 24 h MAE", "Last 72 h MAE"],
           datasets: [
-            { label: "Validation (T1-B4)", data: [r.valMae24h, r.valMae72h], backgroundColor: "#67e8f9cc" },
-            { label: "Test (T3-B3)", data: [r.testMae24h, r.testMae72h], backgroundColor: "#fb923ccc" },
+            { label: "Validation (T1-B4)", data: [r.valMae24h, r.valMae72h], backgroundColor: "#0dbaa8cc" },
+            { label: "Test (T3-B3)", data: [r.testMae24h, r.testMae72h], backgroundColor: "#3b82f6cc" },
           ],
         },
         options: lineBase("Hours", "h"),
@@ -626,6 +601,8 @@
 
   machineEl?.addEventListener("change", () => {
     writeDatesToForm(machineEl.value);
+    commitForm();
+    render();
   });
 
   [fromEl, toEl].forEach((el) => {
@@ -644,6 +621,7 @@
     if (fromEl?.value && toEl?.value && fromEl.value > toEl.value) toEl.value = fromEl.value;
     commitForm();
     render();
+    window.setAnalyticsGraphType?.(graphEl?.value || "vibration");
     collapseFilters();
   });
 
@@ -653,15 +631,17 @@
     if (fromEl?.value && toEl?.value && fromEl.value > toEl.value) toEl.value = fromEl.value;
     commitForm();
     render();
+    window.setAnalyticsGraphType?.(graphEl?.value || "vibration");
     collapseFilters();
   });
 
   byId("analytics-reset")?.addEventListener("click", () => {
-    if (machineEl?.options?.length) machineEl.value = machineEl.options[0].value;
     if (featEl) featEl.value = "rms,peak,kurtosis";
-    writeDatesToForm(machineEl.value);
+    if (graphEl) graphEl.value = "vibration";
+    writeDatesToForm(machineEl?.value || applied.machineId);
     commitForm();
     render();
+    window.setAnalyticsGraphType?.("vibration");
     collapseFilters();
   });
 
