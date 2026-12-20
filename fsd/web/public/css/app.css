@@ -570,6 +570,44 @@ body.app-body {
   overflow: auto;
 }
 
+/* Minimal scrollbars for the dashboard panels (thin, no arrows, no track). */
+.dash-panel-body,
+.dash-panel .table-wrap {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(107, 114, 133, 0.35) transparent;
+}
+
+.dash-panel-body::-webkit-scrollbar,
+.dash-panel .table-wrap::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.dash-panel-body::-webkit-scrollbar-track,
+.dash-panel .table-wrap::-webkit-scrollbar-track,
+.dash-panel-body::-webkit-scrollbar-corner,
+.dash-panel .table-wrap::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.dash-panel-body::-webkit-scrollbar-thumb,
+.dash-panel .table-wrap::-webkit-scrollbar-thumb {
+  background: rgba(107, 114, 133, 0.35);
+  border-radius: 999px;
+}
+
+.dash-panel-body::-webkit-scrollbar-thumb:hover,
+.dash-panel .table-wrap::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 114, 133, 0.6);
+}
+
+.dash-panel-body::-webkit-scrollbar-button,
+.dash-panel .table-wrap::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 .dash-panel-body.is-clipped {
   overflow: hidden;
 }

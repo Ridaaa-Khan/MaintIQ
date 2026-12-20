@@ -677,8 +677,8 @@ export async function explainGraph(body, userId) {
   const to = parseDate(body?.to);
   const features = parseFeatures(body?.features);
 
-  const scored = getMachine(machineId);
   const record = await getMachineRecord(machineId, userId);
+  const scored = record?.series?.length ? record : getMachine(machineId);
   if (!scored?.series?.length || !record) {
     throw fail(404, "That machine is not available for analytics explanation.");
   }

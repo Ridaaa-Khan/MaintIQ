@@ -1,7 +1,7 @@
 import { getPool } from "../db.js";
 import { isTesterUser } from "../auth.js";
 import { listMonitoringRuns, getMachine } from "../lib/ims-data.js";
-import { syncImsMachines } from "./machines.js";
+import { listMachineRecords, syncImsMachines } from "./machines.js";
 
 export const RUN_STATUSES = ["Queued", "Running", "Paused", "Completed", "Failed"];
 
@@ -67,6 +67,9 @@ export async function listRunRecords(userId) {
   await syncImsRuns(ownerId);
   const pool = await getPool();
   const tester = await isTesterUser(ownerId);
+  const scoredById = tester
+    ? null
+    : new Map((await listMachineRecords(ownerId)).map((machine) => [machine.id, machine]));
   const [rows] = await pool.query(
     tester
       ? `SELECT r.*, m.public_id, m.name, m.asset_id, m.machine_type, m.test_id, m.bearing_id, m.notes, m.monitoring_status
@@ -82,7 +85,7 @@ export async function listRunRecords(userId) {
     [ownerId]
   );
   return rows.map((row) => {
-    const scored = tester ? getMachine(row.public_id) : null;
+    const scored = tester ? getMachine(row.public_id) : scoredById.get(row.public_id) || null;
     const updatedIso = row.updated_at ? new Date(row.updated_at).toISOString() : "";
     const year = updatedIso ? updatedIso.slice(0, 4) : "";
     return {

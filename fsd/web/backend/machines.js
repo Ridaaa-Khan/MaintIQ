@@ -4,7 +4,9 @@ import { spawn } from "child_process";
 import { fileURLToPath } from "url";
 import { getPool } from "../db.js";
 import { isTesterUser } from "../auth.js";
-import { getMachine as getScoredMachine, listMachines as listScoredMachines } from "../lib/ims-data.js";
+import { getImsMeta, getMachine as getScoredMachine, listMachines as listScoredMachines } from "../lib/ims-data.js";
+import { analyticsMachine, buildUploadAlerts, buildUploadMachine } from "../lib/upload-machine.js";
+import { scoreUploadFile } from "./score-upload.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const STORAGE_DIR = path.join(__dirname, "..", "storage", "uploads");
@@ -16,6 +18,8 @@ const ASSET_RE = /^[A-Za-z0-9][A-Za-z0-9-]{1,39}$/;
 const ALLOWED_EXT = new Set([".csv", ".zip", ".txt"]);
 
 const catalogReady = new Set();
+const rescoreReady = new Set();
+const rescoreInFlight = new Map();
 
 function fmtShort(iso) {
   if (!iso) return "—";
@@ -161,15 +165,158 @@ export async function syncImsMachines(userId) {
   catalogReady.add(ownerId);
 }
 
+async function loadScorePayload(pool, machineId) {
+  const [rows] = await pool.query(
+    "SELECT kind, payload_json FROM machine_scores WHERE machine_id = ? LIMIT 1",
+    [machineId]
+  );
+  if (!rows.length) return null;
+  try {
+    const payload = JSON.parse(rows[0].payload_json);
+    payload.kind = rows[0].kind;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+async function latestDatasetName(pool, machineId) {
+  const [rows] = await pool.query(
+    "SELECT original_name FROM dataset_files WHERE machine_id = ? ORDER BY id DESC LIMIT 1",
+    [machineId]
+  );
+  return rows[0]?.original_name || "";
+}
+
+async function storeScoredUpload(pool, machineRow, report, userId) {
+  const payload = {
+    kind: report.kind,
+    meta: report.meta,
+    machine: report.machine,
+  };
+  await pool.query(
+    `INSERT INTO machine_scores (machine_id, kind, payload_json)
+     VALUES (?, ?, ?)
+     ON DUPLICATE KEY UPDATE kind = VALUES(kind), payload_json = VALUES(payload_json), scored_at = CURRENT_TIMESTAMP`,
+    [machineRow.id, String(report.kind || "features").slice(0, 16), JSON.stringify(payload)]
+  );
+
+  const machine = buildUploadMachine(
+    { ...machineRow, dataset_name: await latestDatasetName(pool, machineRow.id) },
+    payload
+  );
+  const alerts = buildUploadAlerts(
+    machine,
+    payload.meta.classifierThreshold,
+    payload.meta.ifBaselineMean
+  );
+  for (const alert of alerts) {
+    await pool.query(
+      `INSERT INTO alerts
+        (alert_key, machine_id, severity, alert_type, title, trigger_text, status, occurred_at, value_text, threshold_text, why_text)
+       VALUES (?, ?, ?, ?, ?, ?, 'New', ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE alert_key = alert_key`,
+      [
+        alert.key,
+        machineRow.id,
+        alert.severity,
+        alert.type,
+        alert.title,
+        alert.trigger,
+        new Date(alert.occurredAt),
+        alert.value,
+        alert.threshold,
+        alert.why,
+      ]
+    );
+  }
+
+  await pool.query(
+    `UPDATE analysis_runs
+     SET status = 'Completed', stage = 'Scoring complete', window_label = ?, progress = 100,
+         period_label = ?, n_windows = ?, n_bins = ?, error_message = NULL, updated_at = NOW()
+     WHERE machine_id = ?`,
+    [
+      `${machine.nWindows} operational snapshots · ${machine.nBins} twelve-hour means`,
+      machine.periodLabel,
+      machine.nWindows,
+      machine.nBins,
+      machineRow.id,
+    ]
+  );
+  await pool.query(
+    "UPDATE machines SET monitoring_status = COALESCE(monitoring_status, 'Active') WHERE id = ?",
+    [machineRow.id]
+  );
+  if (userId) {
+    await recordActivity(
+      pool,
+      machineRow.id,
+      userId,
+      "add",
+      `Scored uploaded dataset (${machine.nWindows} operational rows, ${machine.nBins} twelve-hour windows).`
+    );
+  }
+}
+
+async function rescorePendingUploads(userId) {
+  const ownerId = Number(userId);
+  if (!ownerId) return;
+  if (rescoreReady.has(ownerId)) return;
+  if (rescoreInFlight.has(ownerId)) {
+    await rescoreInFlight.get(ownerId);
+    return;
+  }
+  const job = (async () => {
+    const pool = await getPool();
+    const [rows] = await pool.query(
+      `SELECT m.*, d.stored_path
+       FROM machines m
+       JOIN dataset_files d ON d.machine_id = m.id
+       LEFT JOIN machine_scores s ON s.machine_id = m.id
+       WHERE m.created_by = ? AND m.source = 'upload' AND s.machine_id IS NULL
+       ORDER BY d.id DESC`,
+      [ownerId]
+    );
+    const seen = new Set();
+    for (const row of rows) {
+      if (seen.has(row.id)) continue;
+      seen.add(row.id);
+      if (!row.stored_path || !fs.existsSync(row.stored_path)) continue;
+      const report = await scoreUploadFile(row.stored_path);
+      if (!report?.ok || !report.machine) continue;
+      await storeScoredUpload(pool, row, report, ownerId);
+    }
+    const [pending] = await pool.query(
+      `SELECT m.id
+       FROM machines m
+       LEFT JOIN machine_scores s ON s.machine_id = m.id
+       WHERE m.created_by = ? AND m.source = 'upload' AND s.machine_id IS NULL
+       LIMIT 1`,
+      [ownerId]
+    );
+    if (!pending.length) rescoreReady.add(ownerId);
+  })();
+  rescoreInFlight.set(ownerId, job);
+  try {
+    await job;
+  } finally {
+    rescoreInFlight.delete(ownerId);
+  }
+}
+
 export async function ensureUserWorkspace(userId) {
   const ownerId = Number(userId);
   if (!ownerId) return;
-  if (!(await isTesterUser(ownerId))) return;
-  await syncImsMachines(ownerId);
-  const { syncImsAlerts } = await import("./alerts.js");
-  const { syncImsRuns } = await import("./monitoring.js");
-  await syncImsAlerts(ownerId);
-  await syncImsRuns(ownerId);
+  if (await isTesterUser(ownerId)) {
+    await syncImsMachines(ownerId);
+    const { syncImsAlerts } = await import("./alerts.js");
+    const { syncImsRuns } = await import("./monitoring.js");
+    await syncImsAlerts(ownerId);
+    await syncImsRuns(ownerId);
+    return;
+  }
+  await rescorePendingUploads(ownerId);
 }
 
 async function openAlertCounts(pool, userId) {
@@ -211,11 +358,27 @@ export async function listMachineRecords(userId) {
   );
   const counts = await openAlertCounts(pool, ownerId);
   const testOrder = { "1st_test": 1, "2nd_test": 2, "3rd_test": 3 };
-  const machines = rows.map((row) => {
+  const machines = [];
+  for (const row of rows) {
     const scored = tester ? getScoredMachine(row.public_id) : null;
-    const merged = scored ? overlayProfile(scored, row) : blankMachine(row);
-    return withAlertCount(withMonitoring(merged, row), counts);
-  });
+    let merged;
+    if (scored) {
+      merged = overlayProfile(scored, row);
+    } else if (!tester && row.source === "upload") {
+      const payload = await loadScorePayload(pool, row.id);
+      if (payload?.machine) {
+        merged = buildUploadMachine(
+          { ...row, dataset_name: await latestDatasetName(pool, row.id) },
+          payload
+        );
+      } else {
+        merged = blankMachine(row);
+      }
+    } else {
+      merged = blankMachine(row);
+    }
+    machines.push(withAlertCount(withMonitoring(merged, row), counts));
+  }
   machines.sort((a, b) => {
     const ta = testOrder[a.testId] || 99;
     const tb = testOrder[b.testId] || 99;
@@ -491,7 +654,20 @@ export async function addMachine(body, file, userId) {
   const storedPath = path.join(dir, storedName);
   fs.writeFileSync(storedPath, file.buffer);
 
-  const report = await validateDatasetFile(storedPath);
+  const tester = await isTesterUser(ownerId);
+  const report = tester ? await validateDatasetFile(storedPath) : await scoreUploadFile(storedPath);
+  if (!tester && !report.ok) {
+    fs.rmSync(dir, { recursive: true, force: true });
+    return { ok: false, errors: [report.message || "The uploaded file does not match the required format."] };
+  }
+  if (tester && !report.ok) {
+    fs.rmSync(dir, { recursive: true, force: true });
+    return { ok: false, errors: [report.message || "The uploaded file could not be read."] };
+  }
+  if (!tester && (!report.machine || !report.meta)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+    return { ok: false, errors: ["The uploaded file could not be scored."] };
+  }
   const validationStatus = report.ok ? "parsed" : "rejected";
   const runStatus = report.ok ? "Completed" : "Failed";
 
@@ -561,6 +737,12 @@ export async function addMachine(body, file, userId) {
     `Added machine ${checked.values.assetId} with ${path.basename(file.originalname)} (${validationStatus}).`
   );
 
+  if (!tester && report.ok && report.machine) {
+    const [machineRows] = await pool.query("SELECT * FROM machines WHERE id = ? LIMIT 1", [created.insertId]);
+    await storeScoredUpload(pool, machineRows[0], report, userId);
+    rescoreReady.delete(ownerId);
+  }
+
   return { ok: true, errors: [], id: publicId, validation: report };
 }
 
@@ -584,4 +766,25 @@ export async function getAnalyticsPage(requestedId, userId) {
     ? requestedId
     : machines[0]?.id || "";
   return { machines, selectedId };
+}
+
+export async function getUploadAnalyticsData(userId) {
+  const ownerId = Number(userId);
+  if (!ownerId || (await isTesterUser(ownerId))) return null;
+  const machines = (await listMachineRecords(ownerId)).filter((machine) => machine.series?.length);
+  if (!machines.length) return null;
+  const payloadMachines = {};
+  for (const machine of machines) {
+    payloadMachines[machine.id] = analyticsMachine(machine);
+  }
+  const first = machines[0];
+  const meta = getImsMeta();
+  return {
+    source: "Uploaded machine datasets scored with the stored Isolation Forest, failure classifier, and RUL models",
+    classifierThreshold: first.classifierThreshold ?? meta.classifierThreshold,
+    ifContamination: meta.ifContamination ?? 0.01,
+    ifBaselineMean: first.ifBaselineMean ?? meta.ifBaselineMean,
+    metrics: meta.metrics || null,
+    machines: payloadMachines,
+  };
 }

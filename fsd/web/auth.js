@@ -3,6 +3,7 @@ import {
   NAME_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   PHONE_MAX_DIGITS,
+  PHONE_MIN_DIGITS,
   sessionSecret,
 } from "./config.js";
 import { getPool } from "./db.js";
@@ -106,6 +107,8 @@ export function validateSignup({ firstName, lastName, email, phone, password }) 
     errors.push("Phone number must contain digits only.");
   } else if (phoneDigits.length > PHONE_MAX_DIGITS) {
     errors.push(`Phone number cannot be more than ${PHONE_MAX_DIGITS} digits.`);
+  } else if (phoneDigits.length > 0 && phoneDigits.length < PHONE_MIN_DIGITS) {
+    errors.push(`Phone number must be at least ${PHONE_MIN_DIGITS} digits.`);
   }
   values.phone = phoneDigits || null;
 
@@ -193,6 +196,8 @@ export function validateProfileUpdate({ firstName, lastName, email, phone }) {
     errors.push("Phone number must contain digits only.");
   } else if (phoneDigits.length > PHONE_MAX_DIGITS) {
     errors.push(`Phone number cannot be more than ${PHONE_MAX_DIGITS} digits.`);
+  } else if (phoneDigits.length > 0 && phoneDigits.length < PHONE_MIN_DIGITS) {
+    errors.push(`Phone number must be at least ${PHONE_MIN_DIGITS} digits.`);
   }
   values.phone = phoneDigits || null;
 

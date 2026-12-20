@@ -227,6 +227,16 @@ async function ensureAppTables(next) {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
 
+    await next.query(`
+      CREATE TABLE IF NOT EXISTS machine_scores (
+        machine_id INT UNSIGNED NOT NULL PRIMARY KEY,
+        kind VARCHAR(16) NOT NULL,
+        payload_json LONGTEXT NOT NULL,
+        scored_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT fk_machine_scores_machine FOREIGN KEY (machine_id) REFERENCES machines(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+
     await migrateOwnershipIndexes(next);
     await addColumnIfMissing(
       next,

@@ -200,11 +200,11 @@
     </div>
     <div class="drawer-body">
       <h4 class="alert-drawer-title" id="alert-drawer-title">Alert</h4>
-      <p class="muted" id="alert-drawer-desc">Model-triggered investigation item from stored IMS scores.</p>
+      <p class="muted" id="alert-drawer-desc"><%= typeof isTester !== 'undefined' && isTester ? "Model-triggered investigation item from stored IMS scores." : "Model-triggered investigation item from stored scores." %></p>
 
       <dl class="detail-list" id="alert-drawer-meta"></dl>
 
-      <h4 class="drawer-section">Anomaly score (IMS 12h series)</h4>
+      <h4 class="drawer-section"><%= typeof isTester !== 'undefined' && isTester ? "Anomaly score (IMS 12h series)" : "Anomaly score (12h series)" %></h4>
       <div class="chart-wrap" style="height:160px"><canvas id="alertSpark"></canvas></div>
 
       <h4 class="drawer-section">Why this was flagged</h4>

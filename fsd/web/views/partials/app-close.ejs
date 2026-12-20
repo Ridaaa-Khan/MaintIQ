@@ -6,13 +6,17 @@
     <% if (typeof page !== 'undefined' && page === 'analytics') { %>
       <% if (typeof isTester !== 'undefined' && isTester) { %>
         <script src="/js/analytics-data.js?v=2"></script>
+      <% } else if (typeof analyticsData !== 'undefined' && analyticsData) { %>
+        <script>window.ANALYTICS_DATA = <%- JSON.stringify(analyticsData) %>;</script>
       <% } %>
-      <script src="/js/charts.js?v=20"></script>
+      <script src="/js/charts.js?v=21"></script>
     <% } else if (typeof page !== 'undefined' && (page === 'dashboard' || page === 'alerts')) { %>
       <% if (typeof isTester !== 'undefined' && isTester) { %>
         <script src="/js/analytics-data.js?v=2"></script>
+      <% } else if (typeof analyticsData !== 'undefined' && analyticsData) { %>
+        <script>window.ANALYTICS_DATA = <%- JSON.stringify(analyticsData) %>;</script>
       <% } %>
-      <script src="/js/charts.js?v=20"></script>
+      <script src="/js/charts.js?v=21"></script>
     <% } %>
   </body>
 </html>

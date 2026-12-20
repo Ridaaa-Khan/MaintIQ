@@ -131,7 +131,7 @@
             <input type="email" name="email" maxlength="255" value="<%= user.email %>" required />
           </label>
           <label>Phone number
-            <input type="tel" name="phone" maxlength="10" inputmode="numeric" value="<%= user.phone || '' %>" placeholder="Enter phone number" />
+            <input type="tel" name="phone" minlength="10" maxlength="10" inputmode="numeric" value="<%= user.phone || '' %>" placeholder="Enter phone number" />
           </label>
         </div>
         <div class="btn-row settings-info-actions">

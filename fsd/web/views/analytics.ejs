@@ -2,7 +2,7 @@
 
 <div class="page-head">
   <div>
-    <h2>Historical IMS behaviour</h2>
+    <h2><%= typeof isTester !== 'undefined' && isTester ? "Historical IMS behaviour" : "Historical machine behaviour" %></h2>
     <p>Explore historical vibration trends, anomaly patterns, failure predictions, and frequency-domain features across selected time periods.</p>
   </div>
   <% if (machines.length) { %>

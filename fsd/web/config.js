@@ -155,4 +155,5 @@ export const llmConfig = {
 
 export const NAME_MAX_LENGTH = 50;
 export const PHONE_MAX_DIGITS = 10;
+export const PHONE_MIN_DIGITS = 10;
 export const PASSWORD_MIN_LENGTH = 9;

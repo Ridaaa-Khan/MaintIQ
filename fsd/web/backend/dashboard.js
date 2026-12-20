@@ -64,7 +64,7 @@ export async function getDashboardPage(userId) {
     healthy: healthCounts.Healthy || 0,
     attention: (healthCounts.Warning || 0) + (healthCounts.Critical || 0),
     activeAlerts: alerts.filter((alert) => alert.status !== "Resolved").length,
-    welcomeHint: `${machines.length} machines are on record. ${scored.length} have scored IMS windows. ${alerts.length} stored alert${alerts.length === 1 ? "" : "s"}.`,
+    welcomeHint: `${machines.length} machines are on record. ${scored.length} have scored windows. ${alerts.length} stored alert${alerts.length === 1 ? "" : "s"}.`,
     attentionList: attentionPreview,
     attentionMore: attention[4] || null,
     recentAlerts,

@@ -37,6 +37,7 @@ import {
   deleteMachine,
   ensureUserWorkspace,
   getAnalyticsPage,
+  getUploadAnalyticsData,
   getMachineRecord,
   listMachineRecords,
   machineFilterOptions,
@@ -498,12 +499,14 @@ app.get("/monitoring", requireUser, async (req, res) => {
 
 app.get("/alerts", requireUser, async (req, res) => {
   const alerts = await listAlertRecords(req.user.id);
+  const analyticsData = await getUploadAnalyticsData(req.user.id);
   res.render("alerts", {
     user: req.user,
     alerts,
     severities: ALERT_SEVERITIES,
     statuses: ALERT_STATUSES,
     alertStats: summarizeAlerts(alerts),
+    analyticsData,
   });
 });
 
@@ -528,7 +531,13 @@ app.post("/alerts/status", requireApiUser, async (req, res) => {
 
 app.get("/analytics", requireUser, async (req, res) => {
   const page = await getAnalyticsPage(String(req.query.machine || "").trim(), req.user.id);
-  res.render("analytics", { user: req.user, machines: page.machines, selectedId: page.selectedId });
+  const analyticsData = await getUploadAnalyticsData(req.user.id);
+  res.render("analytics", {
+    user: req.user,
+    machines: page.machines,
+    selectedId: page.selectedId,
+    analyticsData,
+  });
 });
 
 app.post("/api/analytics/explain", requireApiUser, async (req, res) => {

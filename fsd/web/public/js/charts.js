@@ -368,7 +368,7 @@
 
     const rmsUp = last && early.rms != null && last.rms > early.rms;
     const parts = [
-      `<p><strong>${machine.name}</strong> · ${machine.assetId}${machine.documentedDamage ? ` · ${machine.documentedDamage}` : " · no documented IMS damage"}</p>`,
+      `<p><strong>${machine.name}</strong> · ${machine.assetId}${machine.documentedDamage ? ` · ${machine.documentedDamage}` : machine.testId ? " · no documented IMS damage" : ""}</p>`,
       last
         ? `<p>Latest window ${fmtStamp(last.t)}: RMS <strong>${last.rms} g</strong> (early-life mean ${early.rms ?? "—"} g), peak <strong>${last.peak} g</strong> (early-life ${early.peak ?? "—"} g), kurtosis <strong>${last.kurtosis}</strong> (early-life ${early.kurtosis ?? "—"}).</p>`
         : "<p>No scored windows in this date range.</p>",
