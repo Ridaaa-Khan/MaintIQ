@@ -158,10 +158,17 @@
     </div>
     <label>Description <textarea name="description" maxlength="500"></textarea></label>
     <div class="dropzone" id="dataset-drop">
-      <input type="file" name="dataset" id="dataset-file" accept=".csv,.zip,.txt,text/plain,text/csv,application/zip" required />
-      <p>Drop a CSV, ZIP, or TXT file here, or choose one from your computer.</p>
-      <p class="muted">Maximum size 25 MB.</p>
-      <p class="muted" id="dataset-file-name">No file selected</p>
+      <input type="file" name="dataset" id="dataset-file" accept=".csv,.zip,.txt,text/plain,text/csv,application/zip" required aria-label="Dataset file" />
+      <span class="dropzone-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 2.75h7.5L18.5 7.75V21.25H6z"/><path d="M13.5 2.75v5h5"/></svg>
+        <span class="dropzone-icon-badge"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/></svg></span>
+      </span>
+      <p class="dropzone-text">Drop your file here, <span class="dropzone-browse">or click to browse</span></p>
+      <p class="dropzone-file" id="dataset-file-name" hidden></p>
+    </div>
+    <div class="dropzone-meta">
+      <span>Supported files: CSV, ZIP, TXT</span>
+      <span>Maximum size: 25 MB</span>
     </div>
     <div class="progress" id="upload-progress" hidden><span id="upload-bar"></span></div>
     <p class="form-error" id="upload-error" hidden></p>

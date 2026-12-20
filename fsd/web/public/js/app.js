@@ -385,7 +385,9 @@
 
   const open = (sel) => document.querySelector(sel)?.classList.add("is-open");
   const closeAll = () => {
+    const addWasOpen = document.querySelector("#add-machine")?.classList.contains("is-open");
     document.querySelectorAll(".overlay, .modal, .drawer").forEach((el) => el.classList.remove("is-open"));
+    if (addWasOpen) resetAddForm();
   };
 
   const closeMenus = () => {
@@ -543,13 +545,7 @@
       if (node?.classList.contains("modal") || node?.classList.contains("drawer") || target.includes("overlay")) {
         open(".overlay");
       }
-      if (target === "#add-machine") {
-        const form = document.querySelector("#add-machine-form");
-        if (form) {
-          form.reset();
-          setAssetError(form, false);
-        }
-      }
+      if (target === "#add-machine") resetAddForm();
       open(target);
     });
   });
@@ -604,7 +600,25 @@
   const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
   const showFile = () => {
     const file = fileInput?.files?.[0];
-    if (fileName) fileName.textContent = file ? file.name : "No file selected";
+    if (!fileName) return;
+    fileName.textContent = file ? file.name : "";
+    fileName.hidden = !file;
+  };
+  const resetAddForm = () => {
+    if (!addForm) return;
+    addForm.reset();
+    setAssetError(addForm, false);
+    showFile();
+    drop?.classList.remove("is-over");
+    const error = document.querySelector("#upload-error");
+    const progress = document.querySelector("#upload-progress");
+    const bar = document.querySelector("#upload-bar");
+    if (error) {
+      error.hidden = true;
+      error.textContent = "";
+    }
+    if (progress) progress.hidden = true;
+    if (bar) bar.style.width = "0%";
   };
   fileInput?.addEventListener("change", showFile);
   ["dragover", "dragenter"].forEach((name) => {
