@@ -6,12 +6,18 @@ import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.join(__dirname, "..", "..", "..");
 const SCORER = path.join(PROJECT_ROOT, "ml", "score_upload.py");
-const VENV_PYTHON = path.join(PROJECT_ROOT, ".venv", "Scripts", "python.exe");
+const VENV_PYTHON_CANDIDATES = [
+  path.join(PROJECT_ROOT, ".venv", "Scripts", "python.exe"),
+  path.join(PROJECT_ROOT, ".venv", "bin", "python"),
+];
 const SCORE_TIMEOUT_MS = 10 * 60 * 1000;
 
 function pythonCommand() {
-  if (fs.existsSync(VENV_PYTHON)) return VENV_PYTHON;
-  return "python";
+  if (process.env.SCORER_PYTHON) return process.env.SCORER_PYTHON;
+  for (const candidate of VENV_PYTHON_CANDIDATES) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return process.platform === "win32" ? "python" : "python3";
 }
 
 function runScorer(filePath, mode) {
@@ -47,10 +53,12 @@ function runScorer(filePath, mode) {
         const line = stdout.trim().split(/\r?\n/).filter(Boolean).pop();
         resolve(JSON.parse(line));
       } catch {
+        if (stderr.trim()) console.error("[score-upload] scorer crashed:", stderr.trim());
         resolve({
           ok: false,
           status: "rejected",
-          message: stderr.trim().slice(0, 400) || "The file could not be scored.",
+          message:
+            "The scoring service is unavailable on this server right now, so the file could not be checked. Please try again later.",
           rows: null,
           columns: null,
         });

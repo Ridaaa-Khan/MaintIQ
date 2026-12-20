@@ -316,11 +316,11 @@ async function findAssets(query) {
   const parts = q.split(/\s+/).filter((part) => part.length > 1);
   return machines
     .map((machine) => {
-      const hay = normalizeQuery(
+    const hay = normalizeQuery(
         [machine.id, machine.assetId, machine.name, machine.location, machine.testId, `bearing ${machine.bearingId}`]
-          .filter(Boolean)
-          .join(" ")
-      );
+        .filter(Boolean)
+        .join(" ")
+    );
       let score = 0;
       if (normalizeQuery(machine.assetId) === q || normalizeQuery(machine.id) === q || normalizeQuery(machine.name) === q) {
         score = 100;
@@ -785,7 +785,7 @@ async function callLlm(messages, options = {}) {
     error.code = "NO_KEY";
     throw error;
   }
-  return callGemini(messages, options);
+    return callGemini(messages, options);
 }
 
 function mapRow(row) {
@@ -1085,7 +1085,7 @@ export async function runAssistantChat(user, sessionPublicId, message, options =
       timeoutMs: intent === "chitchat" ? 10000 : 25000,
     });
     const replyText = String(messageOut.content || "").trim();
-    if (!replyText) {
+  if (!replyText) {
       return finishReply(intent === "chitchat" ? CHITCHAT_FALLBACK : FRIENDLY_FAIL, []);
     }
     return finishReply(replyText);

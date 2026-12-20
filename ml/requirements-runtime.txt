@@ -1,0 +1,13 @@
+# Minimal packages needed to score uploaded machines (ml/score_upload.py).
+# Versions match the environment the models were trained and tested in.
+#
+#   python3 -m venv .venv
+#   .venv/bin/pip install -r ml/requirements-runtime.txt     (Linux / Render)
+#   .venv\Scripts\pip install -r ml\requirements-runtime.txt (Windows)
+
+numpy==2.4.6
+scipy==1.17.1
+pandas==3.0.6
+scikit-learn==1.9.1
+joblib==1.6.0
+xgboost==3.2.0
