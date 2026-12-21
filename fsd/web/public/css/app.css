@@ -2341,6 +2341,17 @@ table.data tr.is-selected td {
   overflow-wrap: anywhere;
 }
 
+.dropzone.has-file .dropzone-icon,
+.dropzone.has-file .dropzone-text {
+  display: none;
+}
+
+.dropzone.has-file .dropzone-file {
+  font-size: 0.92rem;
+  font-weight: 700;
+  padding: 8px 14px;
+}
+
 .dropzone-meta {
   display: flex;
   justify-content: space-between;

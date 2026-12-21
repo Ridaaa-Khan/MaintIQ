@@ -600,6 +600,7 @@
   const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
   const showFile = () => {
     const file = fileInput?.files?.[0];
+    drop?.classList.toggle("has-file", Boolean(file));
     if (!fileName) return;
     fileName.textContent = file ? file.name : "";
     fileName.hidden = !file;
@@ -607,6 +608,7 @@
   const resetAddForm = () => {
     if (!addForm) return;
     addForm.reset();
+    if (fileInput) fileInput.value = "";
     setAssetError(addForm, false);
     showFile();
     drop?.classList.remove("is-over");
